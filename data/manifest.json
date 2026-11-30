@@ -284,6 +284,42 @@
     },
     {
       "platform": "naver",
+      "name": "MKT계정_애드부스트_261123~261129.csv",
+      "path": "data/naver/MKT계정_애드부스트_261123~261129.csv",
+      "size": 69384
+    },
+    {
+      "platform": "naver",
+      "name": "MKT계정_카탈로그_261123~261129.csv",
+      "path": "data/naver/MKT계정_카탈로그_261123~261129.csv",
+      "size": 9985
+    },
+    {
+      "platform": "naver",
+      "name": "SSA_261123~261129.csv",
+      "path": "data/naver/SSA_261123~261129.csv",
+      "size": 49556
+    },
+    {
+      "platform": "naver",
+      "name": "SSA_검색어_261123~261129.csv",
+      "path": "data/naver/SSA_검색어_261123~261129.csv",
+      "size": 837369
+    },
+    {
+      "platform": "naver",
+      "name": "가계정_애드부스트_261123~261129.csv",
+      "path": "data/naver/가계정_애드부스트_261123~261129.csv",
+      "size": 96219
+    },
+    {
+      "platform": "naver",
+      "name": "가계정_카탈로그_261123~261129.csv",
+      "path": "data/naver/가계정_카탈로그_261123~261129.csv",
+      "size": 9082
+    },
+    {
+      "platform": "naver",
       "name": "네이버_GFA_CE_애드부스트_261001~261031.csv",
       "path": "data/naver/네이버_GFA_CE_애드부스트_261001~261031.csv",
       "size": 664321
@@ -425,6 +461,18 @@
       "name": "네이버_쇼핑검색광고_위클리,1919967_261101.csv",
       "path": "data/naver/네이버_쇼핑검색광고_위클리,1919967_261101.csv",
       "size": 8802
+    },
+    {
+      "platform": "naver",
+      "name": "팀계정_애드부스트_261123~261129.csv",
+      "path": "data/naver/팀계정_애드부스트_261123~261129.csv",
+      "size": 24190
+    },
+    {
+      "platform": "naver",
+      "name": "팀계정_카탈로그_261123~261129.csv",
+      "path": "data/naver/팀계정_카탈로그_261123~261129.csv",
+      "size": 6123
     }
   ],
   "indexFiles": [
