@@ -250,13 +250,13 @@
       "platform": "naver",
       "name": "MKT_애드부스트_11월.csv",
       "path": "data/naver/MKT_애드부스트_11월.csv",
-      "size": 11398
+      "size": 139519
     },
     {
       "platform": "naver",
       "name": "MKT_카탈로그_11월.csv",
       "path": "data/naver/MKT_카탈로그_11월.csv",
-      "size": 31600
+      "size": 11398
     },
     {
       "platform": "naver",
@@ -274,7 +274,7 @@
       "platform": "naver",
       "name": "가계정_애드부스트_11월.csv",
       "path": "data/naver/가계정_애드부스트_11월.csv",
-      "size": 31600
+      "size": 744158
     },
     {
       "platform": "naver",
