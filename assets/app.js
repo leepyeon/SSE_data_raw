@@ -233,7 +233,9 @@
       const rows = XLSX.utils.sheet_to_json(sheet, { raw: true, defval: "" });
       return rows.map((row) => trimKeys(normalizeXlsxRow(row)));
     }
-    const text = stripLeadingTitleLine(decodeCsvBuffer(buf).replace(/^﻿/, ""));
+    const raw = decodeCsvBuffer(buf).replace(/^﻿/, "");
+    rememberTitleDateRange(path, raw);
+    const text = stripLeadingTitleLine(raw);
     const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
     return parsed.data.map(trimKeys);
   }
@@ -269,6 +271,18 @@
   // 잘못 읽으면 노출수/클릭수/총비용은 물론 캠페인/그룹/날짜까지 다 깨진다.
   // 첫 줄의 (비어있지 않은) 필드 수가 둘째 줄보다 훨씬 적으면 첫 줄을
   // 제목으로 보고 건너뛴다.
+  // 네이버 리포트 제목 줄의 기간("(이커머스)SSA_검색어_월기준(2026.11.01.~2026.11.30.),...")
+  // 을 파일 경로별로 기억해 둔다. 검색어 리포트처럼 행에 날짜가 없고 파일명에도
+  // 기간이 없는("..._11월.csv") 경우 이 값으로 주차/월을 정한다.
+  const titleDateRangeByPath = new Map();
+  function rememberTitleDateRange(path, text) {
+    const firstLine = text.slice(0, Math.max(0, text.indexOf("\n")) || 300);
+    const m = firstLine.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*~\s*(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})/);
+    if (!m) return;
+    const d = (y, mo, da) => `${y}-${String(mo).padStart(2, "0")}-${String(da).padStart(2, "0")}`;
+    titleDateRangeByPath.set(path, [d(m[1], m[2], m[3]), d(m[4], m[5], m[6])]);
+  }
+
   function stripLeadingTitleLine(text) {
     const nl = text.indexOf("\n");
     if (nl === -1) return text;
@@ -424,7 +438,8 @@
   // 날짜는 6자리(261102) 또는 8자리(20261102)만 본다 - 광고주 ID(1919967, 7자리)나
   // 쿠팡 파일 앞의 10자리 숫자와 헷갈리지 않게. 범위 구분자는 ~, -, _ 모두 허용
   // ("..._261102_261108.csv"). 범위가 없으면 하루짜리("..._261101.csv")로 본다.
-  function fileDateRange(fileName) {
+  function fileDateRange(fileName, filePath) {
+    if (filePath && titleDateRangeByPath.has(filePath)) return titleDateRangeByPath.get(filePath);
     const name = String(fileName || "");
     const toDate = (s) => parseDateLoose(s.length === 6 ? `20${s}` : s);
     const range = name.match(/(?<!\d)(\d{6}|\d{8})\s*[~_-]\s*(\d{6}|\d{8})(?!\d)/);
@@ -441,8 +456,8 @@
     return null;
   }
 
-  function parseDateFromFileName(fileName) {
-    const range = fileDateRange(fileName);
+  function parseDateFromFileName(fileName, filePath) {
+    const range = fileDateRange(fileName, filePath);
     return range ? range[0] : null;
   }
 
@@ -627,7 +642,7 @@
     if (platform === "naver") {
       // 11/9부터 쇼핑검색광고 파일명이 "(이커머스)SSA_위클리,..."처럼 바뀌어서
       // "쇼핑검색"이 없어도 SSA(Shopping Search Ad)면 같은 유형으로 본다.
-      if (fileName.includes("쇼핑검색") || /(^|[^A-Za-z])SSA([^A-Za-z]|$)/.test(fileName)) return "쇼핑검색광고(카탈로그)";
+      if (fileName.includes("쇼핑검색") || /(^|[^A-Za-z])SSA([^A-Za-z]|$)/i.test(fileName)) return "쇼핑검색광고(카탈로그)";
       if (fileName.includes("애드부스트")) return "애드부스트";
       if (fileName.includes("카탈로그")) return "카탈로그";
       return "기타";
@@ -635,17 +650,30 @@
     return "기타";
   }
 
-  // 네이버 GFA 카탈로그 리포트 안에 섞여 오는 "쇼핑고객확장_..." 캠페인은
-  // 카탈로그가 아니라 별도 광고유형 "쇼핑고객확장"으로 본다(파일 단위가 아니라
-  // 캠페인명 기준이라 행마다 판단).
-  const NAVER_CAMPAIGN_TYPE_PREFIXES = [["쇼핑고객확장", "쇼핑고객확장"]];
-  function naverRowProductType(row, campaignCol, fileProductType) {
-    if (!campaignCol) return fileProductType;
-    const name = String(row[campaignCol] ?? "").replace(/^\(삭제\)\s*/, "").trim();
-    for (const [prefix, type] of NAVER_CAMPAIGN_TYPE_PREFIXES) {
-      if (name.startsWith(prefix)) return type;
+  // 네이버 GFA 광고유형은 파일명이 아니라 행(캠페인)마다 정한다. 파일 이름이
+  // 실제 내용과 다르게 올라오는 경우가 있고(예: 카탈로그 데이터가
+  // "MKT_애드부스트_11월.csv"로 올라옴), 카탈로그 리포트 안에 쇼핑고객확장
+  // 캠페인이 섞여 오기도 해서다. 순서:
+  //   1) 캠페인명 앞부분: "쇼핑고객확장_" / "ADVoost 쇼핑_" / "카탈로그 판매_"
+  //   2) INDEX 네이버_GFA 시트의 "캠페인 목적"(캠페인 ID 기준)
+  //   3) 파일명으로 정한 유형
+  // 쇼핑검색광고 파일은 그대로 파일 기준.
+  const NAVER_CAMPAIGN_TYPE_PREFIXES = [
+    ["쇼핑고객확장", "쇼핑고객확장"],
+    ["ADVoost 쇼핑", "애드부스트"],
+    ["카탈로그 판매", "카탈로그"],
+  ];
+  const NAVER_PURPOSE_TYPES = { "ADVoost 쇼핑": "애드부스트", 카탈로그: "카탈로그", "카탈로그 판매": "카탈로그", 쇼핑고객확장: "쇼핑고객확장" };
+  function naverRowProductType(row, campaignCol, cidCol, fileProductType) {
+    if (fileProductType !== "애드부스트" && fileProductType !== "카탈로그") return fileProductType;
+    if (campaignCol) {
+      const name = String(row[campaignCol] ?? "").replace(/^\(삭제\)\s*/, "").trim();
+      for (const [prefix, type] of NAVER_CAMPAIGN_TYPE_PREFIXES) {
+        if (name.startsWith(prefix)) return type;
+      }
     }
-    return fileProductType;
+    const hit = cidCol ? state.naverIndexMaps?.gfaByCampaignId.get(normalizeId(row[cidCol])) : null;
+    return (hit && NAVER_PURPOSE_TYPES[hit.purpose]) || fileProductType;
   }
 
   // ---------- INDEX/ 품목 분류 ----------
@@ -748,7 +776,7 @@
     for (const r of rowsOf("네이버_GFA")) {
       const cid = normalizeId(r["캠페인 ID"]);
       const item = text(r["품목"]);
-      if (cid && item) gfaByCampaignId.set(cid, { item, model: text(r["상품명"]), sop: text(r["SOP"]) });
+      if (cid && item) gfaByCampaignId.set(cid, { item, model: text(r["상품명"]), sop: text(r["SOP"]), purpose: text(r["캠페인 목적"]) });
     }
     for (const r of rowsOf("네이버_쇼핑검색광고")) {
       const key = `${text(r["캠페인"])}\u0001${text(r["광고그룹"])}`;
@@ -1151,6 +1179,7 @@
     state.colsByFile.set(f.path, cols);
     const dateCol = resolveFieldForCols(cols, f.platform, "date");
     const naverCampaignCol = f.platform === "naver" ? resolveFieldForCols(cols, "naver", "campaign") : null;
+    const naverCampaignIdCol = f.platform === "naver" ? resolveFieldForCols(cols, "naver", "campaignId") : null;
     // 품목 분류는 INDEX 조회표가 준비돼야 한다. raw 파일 fetch가 INDEX
     // fetch보다 먼저 끝나는 경우(특히 withFullCoupangRows처럼 이미 로드된
     // 뒤에 다시 부를 때는 즉시 반환됨)를 대비해 분류 직전에 기다린다.
@@ -1163,7 +1192,7 @@
       out.__platform = f.platform;
       out.__file = f.name;
       out.__filePath = f.path;
-      out.__productType = f.platform === "naver" ? naverRowProductType(out, naverCampaignCol, productType) : productType;
+      out.__productType = f.platform === "naver" ? naverRowProductType(out, naverCampaignCol, naverCampaignIdCol, productType) : productType;
       out.__date = dateCol ? parseDateLoose(out[dateCol]) : null;
       if (f.platform === "coupang") {
         const cls = resolveItemClassification(out, f.path, f.platform, productType);
@@ -3081,7 +3110,7 @@
       const fp = row.__filePath;
       const keywordCol = resolveField(fp, platform, "keyword");
       if (!keywordCol) continue;
-      const date = parseDateFromFileName(row.__file);
+      const date = parseDateFromFileName(row.__file, row.__filePath);
       if (!date) continue;
       const groupCol = resolveField(fp, platform, "group");
       const impressionsCol = resolveField(fp, platform, "impressions");
@@ -3179,8 +3208,8 @@
   // 검색어 리포트는 행에 날짜가 없고 파일 전체 기간(예: 월기준) 합계라 주차로
   // 나눌 수 없다. 파일 기간이 한 주(월~일) 안이면 그 주차, 아니면 기간
   // ("10.01~10.27")을 주차 칸에 넣는다.
-  function fileWeekLabel(fileName) {
-    const range = fileDateRange(fileName);
+  function fileWeekLabel(fileName, filePath) {
+    const range = fileDateRange(fileName, filePath);
     if (!range) return "-";
     const [a, b] = range;
     if (weekKeyOf(a) === weekKeyOf(b)) return weekNameLabel(a);
@@ -3195,9 +3224,9 @@
       const fp = row.__filePath;
       const keywordCol = resolveField(fp, platform, "keyword");
       if (!keywordCol) continue;
-      const date = parseDateFromFileName(row.__file);
+      const date = parseDateFromFileName(row.__file, row.__filePath);
       if (!date) continue;
-      const week = fileWeekLabel(row.__file);
+      const week = fileWeekLabel(row.__file, row.__filePath);
       const { item, model } = naverShoppingClass(row, fp);
       const pcMobileCol = resolveField(fp, platform, "pcMobile");
       const pcMobile = pcMobileCol ? row[pcMobileCol] ?? "-" : "-";
