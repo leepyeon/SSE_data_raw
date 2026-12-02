@@ -40,6 +40,33 @@
       "keywordCache": "data/cache/coupang/A01703872_pa_daily_keyword_CE(하만)_20261001_20261031 1.xlsx.keywords.json"
     },
     {
+      "platform": "coupang",
+      "name": "BA_CE_11월 RAW.xlsx",
+      "path": "data/coupang/BA_CE_11월 RAW.xlsx",
+      "size": 59724
+    },
+    {
+      "platform": "coupang",
+      "name": "NCA_CE_11월 RAW.xlsx",
+      "path": "data/coupang/NCA_CE_11월 RAW.xlsx",
+      "size": 107781
+    },
+    {
+      "platform": "coupang",
+      "name": "NCA_MX_11월 RAW.xlsx",
+      "path": "data/coupang/NCA_MX_11월 RAW.xlsx",
+      "size": 441583
+    },
+    {
+      "platform": "coupang",
+      "name": "PA_CE(하만)_11월 RAW.xlsx",
+      "path": "data/coupang/PA_CE(하만)_11월 RAW.xlsx",
+      "size": 765516,
+      "cache": "data/cache/coupang/PA_CE(하만)_11월 RAW.xlsx.json",
+      "fullCache": "data/cache/coupang/PA_CE(하만)_11월 RAW.xlsx.full.json",
+      "keywordCache": "data/cache/coupang/PA_CE(하만)_11월 RAW.xlsx.keywords.json"
+    },
+    {
       "platform": "naver",
       "name": "MKT_애드부스트_11월.csv",
       "path": "data/naver/MKT_애드부스트_11월.csv",
