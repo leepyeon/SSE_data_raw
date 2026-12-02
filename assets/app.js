@@ -1501,8 +1501,23 @@
     return state.manifest.files.filter((f) => f.platform === state.activePlatform);
   }
 
+  // DRM 등으로 읽을 수 없어서 manifest에서 빠진 파일 안내(지금 탭의 매체만).
+  function renderSkippedFilesNotice() {
+    const box = el("skippedFilesNotice");
+    if (!box) return;
+    const skipped = (Array.isArray(state.manifest.skippedFiles) ? state.manifest.skippedFiles : []).filter(
+      (f) => f.platform === state.activePlatform
+    );
+    box.hidden = skipped.length === 0;
+    if (!skipped.length) return;
+    box.innerHTML =
+      `<strong>⚠ 읽을 수 없는 파일 ${skipped.length}개가 있어 대시보드에서 빠졌습니다.</strong>` +
+      skipped.map((f) => `<div>· ${escapeHtml(f.name)} — ${escapeHtml(f.reason || "")}</div>`).join("");
+  }
+
   // 파일 선택(체크박스) 없이, 지금 어떤 파일이 올라와 있는지만 안내하는 공지창.
   function renderFileNotice() {
+    renderSkippedFilesNotice();
     const area = el("fileNoticeArea");
     const files = filesForActivePlatform();
     if (files.length === 0) {

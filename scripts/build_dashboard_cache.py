@@ -400,7 +400,11 @@ def main():
     for src in sorted(SRC_DIR.glob("*")):
         if src.suffix.lower() not in (".xlsb", ".xlsx"):
             continue
-        dashboard, full, keywords = build_caches(src)
+        try:
+            dashboard, full, keywords = build_caches(src)
+        except Exception as e:  # DRM이 걸린 파일 등: 이 파일만 건너뛰고 나머지는 계속 만든다
+            print(f"skipped {src.name}: 읽을 수 없는 파일 ({type(e).__name__}: {e})")
+            continue
         if dashboard is None:
             continue
         for data, kind in ((dashboard, "dashboard"), (full, "full"), (keywords, "keywords")):

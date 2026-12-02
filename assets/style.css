@@ -206,6 +206,25 @@ body {
   font-size: 13px;
 }
 
+.skipped-files-notice {
+  background: var(--surface-1);
+  border: 1px solid var(--critical);
+  border-radius: 12px;
+  padding: 12px 18px;
+  margin-bottom: 16px;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.skipped-files-notice[hidden] {
+  display: none;
+}
+
+.skipped-files-notice strong {
+  color: var(--critical);
+}
+
 .loading-banner[hidden] {
   display: none;
 }

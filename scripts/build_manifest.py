@@ -7,6 +7,7 @@ data/coupang, data/naver 에 csv/xlsx/xlsb 를 새로 올릴 때마다 GitHub Ac
 (.github/workflows/update-manifest.yml) 가 이 스크립트를 자동으로 실행한다.
 """
 import json
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,6 +18,19 @@ PLATFORMS = ["coupang", "naver"]
 PATTERNS = ["*.csv", "*.xlsx", "*.xls", "*.xlsb"]
 INDEX_PATTERNS = ["*.xlsb", "*.xlsx", "*.xls"]
 REPORT_FORM_PATTERNS = ["*.xlsb", "*.xlsx", "*.xls"]
+
+
+def unreadable_reason(path):
+    """대시보드가 열 수 없는 파일이면 이유를, 괜찮으면 None을 돌려준다.
+    회사 문서보안(DRM)이 걸린 채로 올라온 엑셀은 내용이 암호화돼 있어서
+    읽을 수 없다(첫 부분이 "<## NASCA DRM FILE ..." 등)."""
+    with open(path, "rb") as fh:
+        head = fh.read(64)
+    if b"DRM" in head[:40] and not head.startswith(b"PK"):
+        return "DRM(문서보안)이 걸려 있어 열 수 없습니다. DRM을 해제한 파일로 다시 올려주세요."
+    if path.suffix.lower() in (".xlsx", ".xlsb") and not zipfile.is_zipfile(path):
+        return "엑셀 파일로 열 수 없습니다(암호·보안이 걸렸거나 손상된 파일). 다시 저장해서 올려주세요."
+    return None
 
 
 def collect(dir_path, patterns):
@@ -30,8 +44,23 @@ def collect(dir_path, patterns):
 
 def build():
     files = []
+    skipped_files = []
     for platform in PLATFORMS:
         for data_path in collect(DATA_DIR / platform, PATTERNS):
+            reason = unreadable_reason(data_path)
+            if reason:
+                # 목록에서 빼서 대시보드가 읽다 멈추지 않게 하고, 화면에 안내한다.
+                skipped_files.append(
+                    {
+                        "platform": platform,
+                        "name": data_path.name,
+                        "path": data_path.relative_to(ROOT).as_posix(),
+                        "size": data_path.stat().st_size,
+                        "reason": reason,
+                    }
+                )
+                print(f"skipped (unreadable): {data_path.name} - {reason}")
+                continue
             entry = {
                 "platform": platform,
                 "name": data_path.name,
@@ -84,7 +113,12 @@ def build():
     manifest_path = DATA_DIR / "manifest.json"
     manifest_path.write_text(
         json.dumps(
-            {"files": files, "indexFiles": index_files, "reportFormFiles": report_form_files},
+            {
+                "files": files,
+                "skippedFiles": skipped_files,
+                "indexFiles": index_files,
+                "reportFormFiles": report_form_files,
+            },
             ensure_ascii=False,
             indent=2,
         )
