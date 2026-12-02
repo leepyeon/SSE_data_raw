@@ -67,6 +67,24 @@
       "keywordCache": "data/cache/coupang/PA_CE(하만)_11월 RAW.xlsx.keywords.json"
     },
     {
+      "platform": "coupang",
+      "name": "PA_CE_11월 RAW.xlsb",
+      "path": "data/coupang/PA_CE_11월 RAW.xlsb",
+      "size": 6217518,
+      "cache": "data/cache/coupang/PA_CE_11월 RAW.xlsb.json",
+      "fullCache": "data/cache/coupang/PA_CE_11월 RAW.xlsb.full.json",
+      "keywordCache": "data/cache/coupang/PA_CE_11월 RAW.xlsb.keywords.json"
+    },
+    {
+      "platform": "coupang",
+      "name": "PA_MX_11월 RAW.xlsb",
+      "path": "data/coupang/PA_MX_11월 RAW.xlsb",
+      "size": 1687820,
+      "cache": "data/cache/coupang/PA_MX_11월 RAW.xlsb.json",
+      "fullCache": "data/cache/coupang/PA_MX_11월 RAW.xlsb.full.json",
+      "keywordCache": "data/cache/coupang/PA_MX_11월 RAW.xlsb.keywords.json"
+    },
+    {
       "platform": "naver",
       "name": "MKT_애드부스트_11월.csv",
       "path": "data/naver/MKT_애드부스트_11월.csv",
@@ -151,6 +169,7 @@
       "size": 25541
     }
   ],
+  "skippedFiles": [],
   "indexFiles": [
     {
       "name": "INDEX_260929.xlsb",
