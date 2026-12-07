@@ -1241,7 +1241,30 @@
         }
       })
     );
-    return dedupeNaverGfaRows(dedupeRowsAcrossFiles(perFileRows.flat()));
+    const conflicts = [];
+    const deduped = dedupeNaverGfaRows(dedupeRowsAcrossFiles(perFileRows.flat(), conflicts), conflicts);
+    state.duplicateDateNotices = summarizeDuplicateConflicts(conflicts);
+    return deduped;
+  }
+
+  // 중복 제거 때 모은 (날짜, 파일들) 목록을 "파일 묶음 -> 날짜들"로 정리한다.
+  // 네이버 "OOO_성과 보고서"와 "OOO_상품 성과 보고서"는 원래 같은 기간을 캠페인 합계/
+  // 상품별로 나눠 같이 올리는 짝이라 경고하지 않는다.
+  function summarizeDuplicateConflicts(conflicts) {
+    const byPair = new Map();
+    for (const c of conflicts) {
+      const files = [...new Set(c.files)];
+      if (files.length < 2) continue;
+      if (files.length === 2) {
+        const [a, b] = files.map((fp) => fp.split("/").pop());
+        const pair = (x, y) => x.replace("_상품 성과 보고서", "_성과 보고서") === y;
+        if (pair(a, b) || pair(b, a)) continue;
+      }
+      const key = `${c.platform}\u0001${files.slice().sort().join("\u0001")}`;
+      if (!byPair.has(key)) byPair.set(key, { platform: c.platform, files: files.slice().sort(), kept: c.kept, dates: new Set() });
+      byPair.get(key).dates.add(c.date);
+    }
+    return [...byPair.values()].map((v) => ({ ...v, dates: [...v.dates].sort() }));
   }
 
   // 같은 날짜가 여러 파일에 들어온 경우(월간 파일 11/1~11/30과 주간 파일 11/30~12/6이
@@ -1254,7 +1277,7 @@
   // 조금씩 다르게 쪼개지거나(키워드 빈칸 vs "-" 등) 늦게 잡힌 전환이 더해질 수 있어서.
   // 쿠팡 키워드 캐시는 scripts/build_dashboard_cache.py가 같은 규칙으로 미리 걸러 둔다.
   // 네이버 GFA는 dedupeNaverGfaRows가 따로 처리한다.
-  function dedupeRowsAcrossFiles(rows) {
+  function dedupeRowsAcrossFiles(rows, conflicts = null) {
     const fileOrder = new Map(state.manifest.files.map((f, i) => [f.path, i]));
     const keyOf = (r) => {
       if (!r.__date) return null;
@@ -1276,11 +1299,19 @@
     };
     const order = (fp) => fileOrder.get(fp) ?? 0;
     const owner = new Map();
+    const filesOfKey = new Map();
     for (const r of rows) {
       const k = keyOf(r);
       if (!k) continue;
       const cur = owner.get(k);
       if (cur === undefined || order(r.__filePath) < order(cur)) owner.set(k, r.__filePath);
+      if (conflicts) {
+        if (!filesOfKey.has(k)) filesOfKey.set(k, { platform: r.__platform, date: r.__date, files: new Set() });
+        filesOfKey.get(k).files.add(r.__filePath);
+      }
+    }
+    if (conflicts) {
+      for (const [k, v] of filesOfKey) if (v.files.size > 1) conflicts.push({ platform: v.platform, date: v.date, files: [...v.files], kept: owner.get(k) });
     }
     let dropped = 0;
     const out = rows.filter((r) => {
@@ -1299,7 +1330,7 @@
   // 그대로 두면 광고비가 두 번 더해지므로, 캠페인ID+날짜마다 파일 하나만 남긴다.
   // 더 잘게 쪼갠 파일을 우선한다: 상품 단위 > 광고그룹 단위 > 캠페인 합계.
   // 같은 단위끼리는 파일 목록(이름순)에서 앞선 파일.
-  function dedupeNaverGfaRows(rows) {
+  function dedupeNaverGfaRows(rows, conflicts = null) {
     const rankOf = new Map();
     const fileOrder = new Map(state.manifest.files.map((f, i) => [f.path, i]));
     const keyOf = (r) => {
@@ -1316,11 +1347,19 @@
     };
     const better = (a, b) => rank(a) !== rank(b) ? rank(a) > rank(b) : (fileOrder.get(a) ?? 0) < (fileOrder.get(b) ?? 0);
     const owner = new Map();
+    const filesOfKey = new Map();
     for (const r of rows) {
       const k = keyOf(r);
       if (!k) continue;
       const cur = owner.get(k);
       if (!cur || (cur !== r.__filePath && better(r.__filePath, cur))) owner.set(k, r.__filePath);
+      if (conflicts) {
+        if (!filesOfKey.has(k)) filesOfKey.set(k, { date: r.__date, files: new Set() });
+        filesOfKey.get(k).files.add(r.__filePath);
+      }
+    }
+    if (conflicts) {
+      for (const [k, v] of filesOfKey) if (v.files.size > 1) conflicts.push({ platform: "naver", date: v.date, files: [...v.files], kept: owner.get(k) });
     }
     // 상품 단위 리포트는 상품마다 금액을 원 단위로 반올림해서, 상품을 다 더하면
     // 캠페인 합계(성과 보고서)와 ±1~2원씩 어긋난다. 같은 캠페인·날짜의 캠페인 합계
@@ -1645,6 +1684,26 @@
     return state.manifest.files.filter((f) => f.platform === state.activePlatform);
   }
 
+  // 같은 날짜 데이터가 여러 파일에 중복으로 올라온 경우 안내(지금 탭의 매체만).
+  // 숫자는 dedupeRowsAcrossFiles / dedupeNaverGfaRows가 이미 한 파일만 남겨서 맞다.
+  function renderDuplicateDatesNotice() {
+    const box = el("duplicateDatesNotice");
+    if (!box) return;
+    const list = (state.duplicateDateNotices || []).filter((n) => n.platform === state.activePlatform);
+    box.hidden = list.length === 0;
+    if (!list.length) return;
+    const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+    const name = (fp) => fp.split("/").pop();
+    box.innerHTML =
+      `<strong>⚠ 같은 날짜의 데이터가 여러 파일에 중복으로 올라와 있습니다.</strong> 대시보드에는 한 파일만 반영했습니다(두 번 더해지지 않음). 필요 없는 파일은 지워주세요.` +
+      list
+        .map((n) => {
+          const dates = n.dates.length > 6 ? `${md(n.dates[0])}~${md(n.dates[n.dates.length - 1])} (${n.dates.length}일)` : n.dates.map(md).join(", ");
+          return `<div>· ${escapeHtml(dates)} — ${n.files.map((f) => escapeHtml(name(f))).join(" / ")} <span class="muted">(반영: ${escapeHtml(name(n.kept))})</span></div>`;
+        })
+        .join("");
+  }
+
   // DRM 등으로 읽을 수 없어서 manifest에서 빠진 파일 안내(지금 탭의 매체만).
   function renderSkippedFilesNotice() {
     const box = el("skippedFilesNotice");
@@ -1662,6 +1721,7 @@
   // 파일 선택(체크박스) 없이, 지금 어떤 파일이 올라와 있는지만 안내하는 공지창.
   function renderFileNotice() {
     renderSkippedFilesNotice();
+    renderDuplicateDatesNotice();
     const area = el("fileNoticeArea");
     const files = filesForActivePlatform();
     if (files.length === 0) {

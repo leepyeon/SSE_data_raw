@@ -221,6 +221,10 @@ body {
   display: none;
 }
 
+.skipped-files-notice .muted {
+  color: var(--text-muted);
+}
+
 .skipped-files-notice strong {
   color: var(--critical);
 }
