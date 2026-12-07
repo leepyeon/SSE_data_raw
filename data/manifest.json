@@ -125,6 +125,18 @@
     },
     {
       "platform": "naver",
+      "name": "(이커머스)SSA_검색어_위클리,1919967 (12).csv",
+      "path": "data/naver/(이커머스)SSA_검색어_위클리,1919967 (12).csv",
+      "size": 1489938
+    },
+    {
+      "platform": "naver",
+      "name": "(이커머스)SSA_위클리,1919967 (15).csv",
+      "path": "data/naver/(이커머스)SSA_위클리,1919967 (15).csv",
+      "size": 65022
+    },
+    {
+      "platform": "naver",
       "name": "MKT_애드부스트_11월.csv",
       "path": "data/naver/MKT_애드부스트_11월.csv",
       "size": 139519
