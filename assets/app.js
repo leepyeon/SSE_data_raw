@@ -2854,7 +2854,29 @@
   // sheets: [{ name, header, rows, hidden }] (rows는 값 배열의 배열). 숫자는
   // 숫자 칸으로, 그 외는 글자 칸으로 쓴다. hidden이면 숨김 시트로 넣는다
   // (엑셀 "시트 숨기기 취소"로 볼 수 있음).
+  // 엑셀 한 시트는 최대 1,048,576행(머리글 1행 포함)이다. 그보다 많으면
+  // "주간_CE_RAW", "주간_CE_RAW_2", "주간_CE_RAW_3" ... 처럼 시트를 나눠 담는다
+  // (시트마다 머리글 포함, 시트 이름은 엑셀 제한 31자 이내).
+  const EXCEL_MAX_DATA_ROWS = 1048576 - 1;
+  function splitRowsForExcel(name, rows, maxRows = EXCEL_MAX_DATA_ROWS) {
+    if (rows.length <= maxRows) return [{ name, rows }];
+    const parts = [];
+    for (let i = 0, n = 1; i < rows.length; i += maxRows, n++) {
+      const suffix = n === 1 ? "" : `_${n}`;
+      parts.push({ name: name.slice(0, 31 - suffix.length) + suffix, rows: rows.slice(i, i + maxRows) });
+    }
+    return parts;
+  }
+
+  // SheetJS로 만드는 다운로드(네이버)용: 행이 많으면 위와 같이 시트를 나눠서 붙인다.
+  function appendAoaSheet(workbook, name, header, rows, opts) {
+    for (const part of splitRowsForExcel(name, rows)) {
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([header, ...part.rows], opts), part.name);
+    }
+  }
+
   async function downloadLargeXlsx(fileName, sheets) {
+    sheets = sheets.flatMap((sh) => splitRowsForExcel(sh.name, sh.rows).map((part) => ({ ...sh, name: part.name, rows: part.rows })));
     const enc = new TextEncoder();
     const textEntry = (name, text) => makeZipEntry(name, (write) => write(enc.encode(text)));
     const entries = [];
@@ -3213,21 +3235,9 @@
     try {
       const formIndex = await loadGfaWeeklyFormIndex();
       const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(
-        workbook,
-        XLSX.utils.aoa_to_sheet([GFA_WEEKLY_HEADER, ...buildGfaWeeklyRows(formIndex)], { dateNF: "yyyy-mm-dd" }),
-        "주간_GFA_RAW"
-      );
-      XLSX.utils.book_append_sheet(
-        workbook,
-        XLSX.utils.aoa_to_sheet([GFA_CAMPAIGN_HEADER, ...buildGfaCampaignRows()]),
-        "월간_GFA_캠페인RAW"
-      );
-      XLSX.utils.book_append_sheet(
-        workbook,
-        XLSX.utils.aoa_to_sheet([GFA_PRODUCT_HEADER, ...buildGfaProductRows()]),
-        "월간_GFA_상품RAW"
-      );
+      appendAoaSheet(workbook, "주간_GFA_RAW", GFA_WEEKLY_HEADER, buildGfaWeeklyRows(formIndex), { dateNF: "yyyy-mm-dd" });
+      appendAoaSheet(workbook, "월간_GFA_캠페인RAW", GFA_CAMPAIGN_HEADER, buildGfaCampaignRows());
+      appendAoaSheet(workbook, "월간_GFA_상품RAW", GFA_PRODUCT_HEADER, buildGfaProductRows());
       XLSX.writeFile(workbook, `네이버_GFA_RAW_${new Date().toISOString().slice(0, 10)}.xlsx`);
     } catch (e) {
       console.error("GFA RAW를 만들지 못했습니다:", e);
@@ -3466,26 +3476,10 @@
 
   el("downloadShoppingSearchBtn").addEventListener("click", () => {
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(
-      workbook,
-      XLSX.utils.aoa_to_sheet([NAVER_SHOPPING_WEEKLY_HEADER, ...buildNaverShoppingWeeklyRows()], { dateNF: "yyyy-mm-dd" }),
-      "주간_RAW"
-    );
-    XLSX.utils.book_append_sheet(
-      workbook,
-      XLSX.utils.aoa_to_sheet([NAVER_SHOPPING_WEEKLY_KEYWORD_HEADER, ...buildNaverShoppingWeeklyKeywordRows()]),
-      "주간_키워드RAW"
-    );
-    XLSX.utils.book_append_sheet(
-      workbook,
-      XLSX.utils.aoa_to_sheet([NAVER_SHOPPING_RAW_HEADER, ...buildNaverShoppingRawRows()]),
-      "월간_네이버_RAW"
-    );
-    XLSX.utils.book_append_sheet(
-      workbook,
-      XLSX.utils.aoa_to_sheet([NAVER_SHOPPING_KEYWORD_HEADER, ...buildNaverShoppingKeywordRows()]),
-      "월간_네이버 키워드_RAW"
-    );
+    appendAoaSheet(workbook, "주간_RAW", NAVER_SHOPPING_WEEKLY_HEADER, buildNaverShoppingWeeklyRows(), { dateNF: "yyyy-mm-dd" });
+    appendAoaSheet(workbook, "주간_키워드RAW", NAVER_SHOPPING_WEEKLY_KEYWORD_HEADER, buildNaverShoppingWeeklyKeywordRows());
+    appendAoaSheet(workbook, "월간_네이버_RAW", NAVER_SHOPPING_RAW_HEADER, buildNaverShoppingRawRows());
+    appendAoaSheet(workbook, "월간_네이버 키워드_RAW", NAVER_SHOPPING_KEYWORD_HEADER, buildNaverShoppingKeywordRows());
     XLSX.writeFile(workbook, `네이버_쇼핑검색광고_RAW_${new Date().toISOString().slice(0, 10)}.xlsx`);
   });
 
