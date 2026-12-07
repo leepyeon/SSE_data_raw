@@ -1273,6 +1273,48 @@
       const cur = owner.get(k);
       if (!cur || (cur !== r.__filePath && better(r.__filePath, cur))) owner.set(k, r.__filePath);
     }
+    // 상품 단위 리포트는 상품마다 금액을 원 단위로 반올림해서, 상품을 다 더하면
+    // 캠페인 합계(성과 보고서)와 ±1~2원씩 어긋난다. 같은 캠페인·날짜의 캠페인 합계
+    // 행이 있으면, 남기는 파일의 지표 합계가 그 값과 같아지도록 차이를 그 캠페인·날짜에서
+    // 광고비가 가장 큰 행에 더한다(반올림 수준의 작은 차이일 때만).
+    const METRIC_FIELDS = ["cost", "impressions", "clicks", "conversions", "revenue"];
+    const colOf = (fp, field) => resolveField(fp, "naver", field);
+    const numOf = (r, col) => {
+      const n = col ? parseNumberLoose(r[col]) : NaN;
+      return Number.isFinite(n) ? n : 0;
+    };
+    const refTotals = new Map(); // key -> 캠페인 합계 파일의 지표 합
+    const ownerRows = new Map(); // key -> 남기는 파일의 행들
+    for (const r of rows) {
+      const k = keyOf(r);
+      if (!k) continue;
+      if (owner.get(k) === r.__filePath) {
+        if (!ownerRows.has(k)) ownerRows.set(k, []);
+        ownerRows.get(k).push(r);
+      } else if (rank(r.__filePath) === 1 && rank(owner.get(k)) > 1) {
+        const t = refTotals.get(k) || {};
+        for (const f of METRIC_FIELDS) t[f] = (t[f] || 0) + numOf(r, colOf(r.__filePath, f));
+        refTotals.set(k, t);
+      }
+    }
+    let adjusted = 0;
+    for (const [k, ref] of refTotals) {
+      const list = ownerRows.get(k);
+      if (!list || !list.length) continue;
+      const fp = list[0].__filePath;
+      const cols = Object.fromEntries(METRIC_FIELDS.map((f) => [f, colOf(fp, f)]));
+      const sums = Object.fromEntries(METRIC_FIELDS.map((f) => [f, list.reduce((a, r) => a + numOf(r, cols[f]), 0)]));
+      const diffs = Object.fromEntries(METRIC_FIELDS.map((f) => [f, (ref[f] || 0) - sums[f]]));
+      const small = Math.abs(diffs.cost) <= Math.max(10, Math.abs(ref.cost || 0) * 0.001) &&
+        METRIC_FIELDS.every((f) => f === "cost" || Math.abs(diffs[f]) <= Math.max(10, Math.abs(ref[f] || 0) * 0.001));
+      if (!small || METRIC_FIELDS.every((f) => diffs[f] === 0)) continue;
+      const target = list.reduce((m, r) => (numOf(r, cols.cost) > numOf(m, cols.cost) ? r : m), list[0]);
+      for (const f of METRIC_FIELDS) {
+        if (cols[f] && diffs[f]) target[cols[f]] = numOf(target, cols[f]) + diffs[f];
+      }
+      adjusted++;
+    }
+
     let dropped = 0;
     const out = rows.filter((r) => {
       const k = keyOf(r);
@@ -1280,7 +1322,7 @@
       dropped++;
       return false;
     });
-    if (dropped) console.info(`네이버 GFA 중복 행 ${dropped}개 제외(같은 캠페인·날짜가 여러 파일에 있음)`);
+    if (dropped) console.info(`네이버 GFA 중복 행 ${dropped}개 제외(같은 캠페인·날짜가 여러 파일에 있음), 합계 보정 ${adjusted}건`);
     return out;
   }
 
