@@ -18,6 +18,7 @@ data/cache/ 에 만들어 두고 대시보드는 그 JSON만 읽는다.
 외부 패키지 없이(표준 라이브러리만으로) xlsb/xlsx를 읽는다.
 """
 import json
+import re
 import struct
 import zipfile
 import xml.etree.ElementTree as ET
@@ -322,7 +323,19 @@ def build_keyword_cache(rows, index, meta):
     }
 
 
-def build_caches(path):
+# 같은 캠페인·같은 날짜가 여러 파일에 있으면(월간 파일 11/1~11/30과 주간 파일
+# 11/30~12/6이 겹치는 11/30 등) 파일 이름순으로 먼저 나온 파일의 행만 쓴다.
+# 행 단위가 아니라 "캠페인 ID + 날짜" 단위로 통째로 고른다 - 내보낸 시점·양식에 따라
+# 같은 날의 행이 조금씩 다르게 쪼개지거나(키워드 빈칸 vs "-" 등) 늦게 잡힌 전환이
+# 더해질 수 있어서. 대시보드(assets/app.js의 dedupeRowsAcrossFiles)도 같은 규칙.
+
+
+def _day_key(v):
+    digits = re.sub(r"\D", "", str(_clean(v)))
+    return digits[:8]
+
+
+def build_caches(path, seen_keys=None):
     """(대시보드용 합친 캐시, 다운로드용 전체 행 캐시, 키워드 상위 캐시)를
     돌려준다. 키워드 리포트가 아니면 (None, None, None)."""
     path = path.resolve()
@@ -333,6 +346,24 @@ def build_caches(path):
     index = {name: i for i, name in header.items()}
     if KEYWORD_COL not in index:
         return None, None, None  # 키워드 단위 리포트가 아니면 원본이 이미 가벼우므로 그대로 둔다
+    if seen_keys is not None and "캠페인 ID" in index and "날짜" in index:
+        ci, di = index["캠페인 ID"], index["날짜"]
+        own = set()
+        kept_rows = [rows[0]]
+        dup = 0
+        for r in rows[1:]:
+            if not r:
+                continue
+            key = (str(_clean(r.get(ci, ""))).split(".")[0], _day_key(r.get(di, "")))
+            if key in seen_keys:
+                dup += 1
+                continue
+            own.add(key)
+            kept_rows.append(r)
+        seen_keys |= own
+        if dup:
+            print(f"{path.name}: 앞선 파일과 겹치는 캠페인·날짜 행 {dup}개 제외")
+        rows = kept_rows
     meta = {
         "source": path.relative_to(ROOT).as_posix(),
         "sourceSize": path.stat().st_size,
@@ -397,11 +428,12 @@ def _write(dest, data):
 def main():
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     wanted = set()
+    seen_keys = set()
     for src in sorted(SRC_DIR.glob("*")):
         if src.suffix.lower() not in (".xlsb", ".xlsx"):
             continue
         try:
-            dashboard, full, keywords = build_caches(src)
+            dashboard, full, keywords = build_caches(src, seen_keys)
         except Exception as e:  # DRM이 걸린 파일 등: 이 파일만 건너뛰고 나머지는 계속 만든다
             print(f"skipped {src.name}: 읽을 수 없는 파일 ({type(e).__name__}: {e})")
             continue

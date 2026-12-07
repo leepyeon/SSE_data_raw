@@ -1241,7 +1241,56 @@
         }
       })
     );
-    return dedupeNaverGfaRows(perFileRows.flat());
+    return dedupeNaverGfaRows(dedupeRowsAcrossFiles(perFileRows.flat()));
+  }
+
+  // 같은 날짜가 여러 파일에 들어온 경우(월간 파일 11/1~11/30과 주간 파일 11/30~12/6이
+  // 겹치는 11/30 등) 파일 목록(이름순)에서 먼저 나온 파일의 행만 쓴다. 판단 단위:
+  //   - 쿠팡 PA/BA: 캠페인 ID + 날짜
+  //   - 쿠팡 NCA(캠페인 ID 없음): 캠페인명 + 소재 ID + 날짜 (소재 ID는 계정마다 달라서
+  //     다른 계정의 같은 이름 캠페인이 잘못 빠지지 않는다)
+  //   - 네이버 쇼핑검색광고: 캠페인 + 광고그룹 + 날짜
+  // 행 단위가 아니라 이 단위로 통째로 고르는 이유: 내보낸 시점·양식에 따라 같은 날의 행이
+  // 조금씩 다르게 쪼개지거나(키워드 빈칸 vs "-" 등) 늦게 잡힌 전환이 더해질 수 있어서.
+  // 쿠팡 키워드 캐시는 scripts/build_dashboard_cache.py가 같은 규칙으로 미리 걸러 둔다.
+  // 네이버 GFA는 dedupeNaverGfaRows가 따로 처리한다.
+  function dedupeRowsAcrossFiles(rows) {
+    const fileOrder = new Map(state.manifest.files.map((f, i) => [f.path, i]));
+    const keyOf = (r) => {
+      if (!r.__date) return null;
+      const fp = r.__filePath;
+      if (r.__platform === "coupang") {
+        const cidCol = resolveField(fp, "coupang", "campaignId");
+        const cid = cidCol ? normalizeId(r[cidCol]) : "";
+        if (cid) return `c\u0001${r.__date}\u0001id:${cid}`;
+        const campaignCol = resolveField(fp, "coupang", "campaign");
+        const creative = r["소재 ID"] != null ? normalizeId(r["소재 ID"]) : "";
+        return `c\u0001${r.__date}\u0001nm:${String(campaignCol ? r[campaignCol] ?? "" : "").trim()}\u0001${creative}`;
+      }
+      if (r.__productType === "쇼핑검색광고(카탈로그)") {
+        const campaignCol = resolveField(fp, "naver", "campaign");
+        const groupCol = resolveField(fp, "naver", "group");
+        return `n\u0001${r.__date}\u0001${String(campaignCol ? r[campaignCol] ?? "" : "").trim()}\u0001${String(groupCol ? r[groupCol] ?? "" : "").trim()}`;
+      }
+      return null;
+    };
+    const order = (fp) => fileOrder.get(fp) ?? 0;
+    const owner = new Map();
+    for (const r of rows) {
+      const k = keyOf(r);
+      if (!k) continue;
+      const cur = owner.get(k);
+      if (cur === undefined || order(r.__filePath) < order(cur)) owner.set(k, r.__filePath);
+    }
+    let dropped = 0;
+    const out = rows.filter((r) => {
+      const k = keyOf(r);
+      if (!k || owner.get(k) === r.__filePath) return true;
+      dropped++;
+      return false;
+    });
+    if (dropped) console.info(`파일 간 중복 행 ${dropped}개 제외(같은 캠페인·날짜가 여러 파일에 있음)`);
+    return out;
   }
 
   // 네이버 GFA는 같은 캠페인·같은 날짜가 여러 파일에 동시에 들어오는 경우가 있다.
@@ -1347,7 +1396,7 @@
           }
         })
       );
-      return build(perFileRows.flat());
+      return build(dedupeRowsAcrossFiles(perFileRows.flat()));
     } finally {
       state.colsByFile = savedCols;
       fieldResolutionCache = new Map();
