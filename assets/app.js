@@ -645,6 +645,9 @@
       if (fileName.includes("쇼핑검색") || /(^|[^A-Za-z])SSA([^A-Za-z]|$)/i.test(fileName)) return "쇼핑검색광고(카탈로그)";
       if (fileName.includes("애드부스트")) return "애드부스트";
       if (fileName.includes("카탈로그")) return "카탈로그";
+      // "OOO_성과 보고서_...csv", "OOO_상품 성과 보고서_...csv"처럼 파일명에 유형이
+      // 없는 GFA 리포트: 행마다 "캠페인 목적" 칸으로 유형을 정한다.
+      if (cols && cols.has("캠페인 목적")) return "GFA";
       return "기타";
     }
     return "기타";
@@ -663,17 +666,27 @@
     ["ADVoost 쇼핑", "애드부스트"],
     ["카탈로그 판매", "카탈로그"],
   ];
-  const NAVER_PURPOSE_TYPES = { "ADVoost 쇼핑": "애드부스트", 카탈로그: "카탈로그", "카탈로그 판매": "카탈로그", 쇼핑고객확장: "쇼핑고객확장" };
+  const NAVER_PURPOSE_TYPES = {
+    "ADVoost 쇼핑": "애드부스트",
+    카탈로그: "카탈로그",
+    "카탈로그 판매": "카탈로그",
+    쇼핑고객확장: "쇼핑고객확장",
+    "쇼핑 고객 확장": "쇼핑고객확장",
+  };
   function naverRowProductType(row, campaignCol, cidCol, fileProductType) {
-    if (fileProductType !== "애드부스트" && fileProductType !== "카탈로그") return fileProductType;
+    if (!["애드부스트", "카탈로그", "GFA"].includes(fileProductType)) return fileProductType;
     if (campaignCol) {
       const name = String(row[campaignCol] ?? "").replace(/^\(삭제\)\s*/, "").trim();
       for (const [prefix, type] of NAVER_CAMPAIGN_TYPE_PREFIXES) {
         if (name.startsWith(prefix)) return type;
       }
     }
+    // RAW에 "캠페인 목적" 칸이 있으면 그 값(그 외 목적은 목적 이름 그대로).
+    const purpose = String(row["캠페인 목적"] ?? "").trim();
+    if (purpose) return NAVER_PURPOSE_TYPES[purpose] || purpose;
     const hit = cidCol ? state.naverIndexMaps?.gfaByCampaignId.get(normalizeId(row[cidCol])) : null;
-    return (hit && NAVER_PURPOSE_TYPES[hit.purpose]) || fileProductType;
+    if (hit && NAVER_PURPOSE_TYPES[hit.purpose]) return NAVER_PURPOSE_TYPES[hit.purpose];
+    return fileProductType === "GFA" ? "기타" : fileProductType;
   }
 
   // ---------- INDEX/ 품목 분류 ----------
@@ -1228,7 +1241,47 @@
         }
       })
     );
-    return perFileRows.flat();
+    return dedupeNaverGfaRows(perFileRows.flat());
+  }
+
+  // 네이버 GFA는 같은 캠페인·같은 날짜가 여러 파일에 동시에 들어오는 경우가 있다.
+  //   - 같은 계정의 "성과 보고서"(캠페인 합계)와 "상품 성과 보고서"(ADVoost 상품별)
+  //   - 월간 파일(11/1~11/30)과 주간 파일(11/30~12/6)이 겹치는 날
+  // 그대로 두면 광고비가 두 번 더해지므로, 캠페인ID+날짜마다 파일 하나만 남긴다.
+  // 더 잘게 쪼갠 파일을 우선한다: 상품 단위 > 광고그룹 단위 > 캠페인 합계.
+  // 같은 단위끼리는 파일 목록(이름순)에서 앞선 파일.
+  function dedupeNaverGfaRows(rows) {
+    const rankOf = new Map();
+    const fileOrder = new Map(state.manifest.files.map((f, i) => [f.path, i]));
+    const keyOf = (r) => {
+      if (r.__platform !== "naver" || !r.__date) return null;
+      const cidCol = resolveField(r.__filePath, "naver", "campaignId");
+      return cidCol ? `${normalizeId(r[cidCol])}\u0001${r.__date}` : null;
+    };
+    const rank = (fp) => {
+      if (!rankOf.has(fp)) {
+        const cols = state.colsByFile.get(fp) || new Set();
+        rankOf.set(fp, cols.has("쇼핑몰 상품 ID") ? 3 : cols.has("광고 그룹 ID") || cols.has("광고 그룹 이름") ? 2 : 1);
+      }
+      return rankOf.get(fp);
+    };
+    const better = (a, b) => rank(a) !== rank(b) ? rank(a) > rank(b) : (fileOrder.get(a) ?? 0) < (fileOrder.get(b) ?? 0);
+    const owner = new Map();
+    for (const r of rows) {
+      const k = keyOf(r);
+      if (!k) continue;
+      const cur = owner.get(k);
+      if (!cur || (cur !== r.__filePath && better(r.__filePath, cur))) owner.set(k, r.__filePath);
+    }
+    let dropped = 0;
+    const out = rows.filter((r) => {
+      const k = keyOf(r);
+      if (!k || owner.get(k) === r.__filePath) return true;
+      dropped++;
+      return false;
+    });
+    if (dropped) console.info(`네이버 GFA 중복 행 ${dropped}개 제외(같은 캠페인·날짜가 여러 파일에 있음)`);
+    return out;
   }
 
   // "쿠팡 상품광고 RAW 다운받기"의 CE_RAW/MX_RAW(키워드별 1:1)와 쿠팡 키워드_RAW는
