@@ -47,33 +47,33 @@
     },
     {
       "platform": "coupang",
-      "name": "CE NCA RAW_20261130-20261206.xlsx",
-      "path": "data/coupang/CE NCA RAW_20261130-20261206.xlsx",
-      "size": 37404
+      "name": "CE NCA RAW_20261201-20261206.xlsx",
+      "path": "data/coupang/CE NCA RAW_20261201-20261206.xlsx",
+      "size": 35877
     },
     {
       "platform": "coupang",
-      "name": "CE PA RAW_20261130-20261206.xlsx",
-      "path": "data/coupang/CE PA RAW_20261130-20261206.xlsx",
-      "size": 6222722,
-      "cache": "data/cache/coupang/CE PA RAW_20261130-20261206.xlsx.json",
-      "fullCache": "data/cache/coupang/CE PA RAW_20261130-20261206.xlsx.full.json",
-      "keywordCache": "data/cache/coupang/CE PA RAW_20261130-20261206.xlsx.keywords.json"
+      "name": "CE PA RAW_20261201-20261206.xlsx",
+      "path": "data/coupang/CE PA RAW_20261201-20261206.xlsx",
+      "size": 4924061,
+      "cache": "data/cache/coupang/CE PA RAW_20261201-20261206.xlsx.json",
+      "fullCache": "data/cache/coupang/CE PA RAW_20261201-20261206.xlsx.full.json",
+      "keywordCache": "data/cache/coupang/CE PA RAW_20261201-20261206.xlsx.keywords.json"
     },
     {
       "platform": "coupang",
-      "name": "MX NCA RAW_20261130-20261206.xlsx",
-      "path": "data/coupang/MX NCA RAW_20261130-20261206.xlsx",
-      "size": 100209
+      "name": "MX NCA RAW_20261201-20261206.xlsx",
+      "path": "data/coupang/MX NCA RAW_20261201-20261206.xlsx",
+      "size": 83094
     },
     {
       "platform": "coupang",
-      "name": "MX PA RAW_20261130-20261206.xlsx",
-      "path": "data/coupang/MX PA RAW_20261130-20261206.xlsx",
-      "size": 1912416,
-      "cache": "data/cache/coupang/MX PA RAW_20261130-20261206.xlsx.json",
-      "fullCache": "data/cache/coupang/MX PA RAW_20261130-20261206.xlsx.full.json",
-      "keywordCache": "data/cache/coupang/MX PA RAW_20261130-20261206.xlsx.keywords.json"
+      "name": "MX PA RAW_20261201-20261206.xlsx",
+      "path": "data/coupang/MX PA RAW_20261201-20261206.xlsx",
+      "size": 1425234,
+      "cache": "data/cache/coupang/MX PA RAW_20261201-20261206.xlsx.json",
+      "fullCache": "data/cache/coupang/MX PA RAW_20261201-20261206.xlsx.full.json",
+      "keywordCache": "data/cache/coupang/MX PA RAW_20261201-20261206.xlsx.keywords.json"
     },
     {
       "platform": "coupang",
@@ -116,23 +116,23 @@
     },
     {
       "platform": "coupang",
-      "name": "하만 PA RAW_20261130-20261206.xlsx",
-      "path": "data/coupang/하만 PA RAW_20261130-20261206.xlsx",
-      "size": 212540,
-      "cache": "data/cache/coupang/하만 PA RAW_20261130-20261206.xlsx.json",
-      "fullCache": "data/cache/coupang/하만 PA RAW_20261130-20261206.xlsx.full.json",
-      "keywordCache": "data/cache/coupang/하만 PA RAW_20261130-20261206.xlsx.keywords.json"
+      "name": "하만 PA RAW_20261201-20261206.xlsx",
+      "path": "data/coupang/하만 PA RAW_20261201-20261206.xlsx",
+      "size": 175602,
+      "cache": "data/cache/coupang/하만 PA RAW_20261201-20261206.xlsx.json",
+      "fullCache": "data/cache/coupang/하만 PA RAW_20261201-20261206.xlsx.full.json",
+      "keywordCache": "data/cache/coupang/하만 PA RAW_20261201-20261206.xlsx.keywords.json"
     },
     {
       "platform": "naver",
-      "name": "(이커머스)SSA_검색어_위클리,1919967 (12).csv",
-      "path": "data/naver/(이커머스)SSA_검색어_위클리,1919967 (12).csv",
+      "name": "(이커머스)SSA_검색어_위클리,1919967_261201-261206.csv",
+      "path": "data/naver/(이커머스)SSA_검색어_위클리,1919967_261201-261206.csv",
       "size": 1489938
     },
     {
       "platform": "naver",
-      "name": "(이커머스)SSA_위클리,1919967 (15).csv",
-      "path": "data/naver/(이커머스)SSA_위클리,1919967 (15).csv",
+      "name": "(이커머스)SSA_위클리,1919967_261201-261206.csv",
+      "path": "data/naver/(이커머스)SSA_위클리,1919967_261201-261206.csv",
       "size": 65022
     },
     {
@@ -149,27 +149,27 @@
     },
     {
       "platform": "naver",
-      "name": "[PMG-T2] 온라인 IMC_상품 성과 보고서_20261130-20261206.csv",
-      "path": "data/naver/[PMG-T2] 온라인 IMC_상품 성과 보고서_20261130-20261206.csv",
-      "size": 23166
+      "name": "[PMG-T2] 온라인 IMC_상품 성과 보고서_20261201-20261206.csv",
+      "path": "data/naver/[PMG-T2] 온라인 IMC_상품 성과 보고서_20261201-20261206.csv",
+      "size": 19965
     },
     {
       "platform": "naver",
-      "name": "[PMG-T2] 온라인 IMC_성과 보고서_20261130-20261206.csv",
-      "path": "data/naver/[PMG-T2] 온라인 IMC_성과 보고서_20261130-20261206.csv",
-      "size": 7002
+      "name": "[PMG-T2] 온라인 IMC_성과 보고서_20261201-20261206.csv",
+      "path": "data/naver/[PMG-T2] 온라인 IMC_성과 보고서_20261201-20261206.csv",
+      "size": 5747
     },
     {
       "platform": "naver",
-      "name": "samsungdigit_상품 성과 보고서_20261130-20261206.csv",
-      "path": "data/naver/samsungdigit_상품 성과 보고서_20261130-20261206.csv",
-      "size": 41748
+      "name": "samsungdigit_상품 성과 보고서_20261201-20261206.csv",
+      "path": "data/naver/samsungdigit_상품 성과 보고서_20261201-20261206.csv",
+      "size": 28953
     },
     {
       "platform": "naver",
-      "name": "samsungdigit_성과 보고서_20261130-20261206.csv",
-      "path": "data/naver/samsungdigit_성과 보고서_20261130-20261206.csv",
-      "size": 6030
+      "name": "samsungdigit_성과 보고서_20261201-20261206.csv",
+      "path": "data/naver/samsungdigit_성과 보고서_20261201-20261206.csv",
+      "size": 4197
     },
     {
       "platform": "naver",
@@ -233,15 +233,15 @@
     },
     {
       "platform": "naver",
-      "name": "삼성전자MKT_상품 성과 보고서_20261130-20261206.csv",
-      "path": "data/naver/삼성전자MKT_상품 성과 보고서_20261130-20261206.csv",
-      "size": 68658
+      "name": "삼성전자MKT_상품 성과 보고서_20261201-20261206.csv",
+      "path": "data/naver/삼성전자MKT_상품 성과 보고서_20261201-20261206.csv",
+      "size": 59508
     },
     {
       "platform": "naver",
-      "name": "삼성전자MKT_성과 보고서_20261130-20261206.csv",
-      "path": "data/naver/삼성전자MKT_성과 보고서_20261130-20261206.csv",
-      "size": 9298
+      "name": "삼성전자MKT_성과 보고서_20261201-20261206.csv",
+      "path": "data/naver/삼성전자MKT_성과 보고서_20261201-20261206.csv",
+      "size": 7812
     },
     {
       "platform": "naver",
