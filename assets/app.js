@@ -642,7 +642,9 @@
     if (platform === "naver") {
       // 11/9부터 쇼핑검색광고 파일명이 "(이커머스)SSA_위클리,..."처럼 바뀌어서
       // "쇼핑검색"이 없어도 SSA(Shopping Search Ad)면 같은 유형으로 본다.
-      if (fileName.includes("쇼핑검색") || /(^|[^A-Za-z])SSA([^A-Za-z]|$)/i.test(fileName)) return "쇼핑검색광고(카탈로그)";
+      if (fileName.includes("쇼핑검색") || fileName.includes("쇼검") || /(^|[^A-Za-z])SSA([^A-Za-z]|$)/i.test(fileName)) return "쇼핑검색광고(카탈로그)";
+      // 파일명과 상관없이 칸 구성이 쇼핑검색광고 리포트면(캠페인유형 + PC/모바일 매체) 쇼핑검색광고.
+      if (cols && cols.has("캠페인유형") && cols.has("PC/모바일 매체")) return "쇼핑검색광고(카탈로그)";
       if (fileName.includes("애드부스트")) return "애드부스트";
       if (fileName.includes("카탈로그")) return "카탈로그";
       // "OOO_성과 보고서_...csv", "OOO_상품 성과 보고서_...csv"처럼 파일명에 유형이
