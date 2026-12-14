@@ -33,12 +33,15 @@ def unreadable_reason(path):
     return None
 
 
-def collect(dir_path, patterns):
+def collect(dir_path, patterns, recursive=False):
+    """파일 목록. recursive=True면 월 폴더(예: data/coupang/2026-11/) 안까지 찾고,
+    상대 경로 글자순으로 정렬한다(월 폴더 -> 파일명 순)."""
     if not dir_path.exists():
         return []
+    finder = dir_path.rglob if recursive else dir_path.glob
     return sorted(
-        {p for pattern in patterns for p in dir_path.glob(pattern)},
-        key=lambda p: p.name,
+        {p for pattern in patterns for p in finder(pattern) if p.is_file()},
+        key=lambda p: p.relative_to(dir_path).as_posix(),
     )
 
 
@@ -46,7 +49,7 @@ def build():
     files = []
     skipped_files = []
     for platform in PLATFORMS:
-        for data_path in collect(DATA_DIR / platform, PATTERNS):
+        for data_path in collect(DATA_DIR / platform, PATTERNS, recursive=True):
             reason = unreadable_reason(data_path)
             if reason:
                 # 목록에서 빼서 대시보드가 읽다 멈추지 않게 하고, 화면에 안내한다.
@@ -71,7 +74,7 @@ def build():
             # 원본 대신 이걸 읽는다. cache = 키워드를 미리 합친 대시보드용,
             # fullCache = 행은 원본 그대로에 다운로드용 컬럼만 남긴 것.
             # (폴더명이 "_"로 시작하면 GitHub Pages가 배포하지 않으므로 "cache")
-            cache_dir = DATA_DIR / "cache" / platform
+            cache_dir = DATA_DIR / "cache" / platform / data_path.parent.relative_to(DATA_DIR / platform)
             cache = cache_dir / (data_path.name + ".json")
             if cache.exists():
                 entry["cache"] = cache.relative_to(ROOT).as_posix()

@@ -488,6 +488,23 @@
     return true;
   }
 
+  // 날짜 컬럼이 없는 리포트(네이버 쇼핑검색 검색어 RAW 등)는 파일 기간
+  // (파일명/제목줄의 날짜 범위) 중 하루라도 선택한 년도/월/주차에 걸리면
+  // 통과시킨다. 나머지 기준(상품유형/품목 등)은 행 값으로 본다.
+  function passesFiltersForFile(platform, row) {
+    const range = fileDateRange(row.__file, row.__filePath);
+    if (!range) return false;
+    const [y, m, d] = range[0].split("-").map(Number);
+    const cur = new Date(Date.UTC(y, m - 1, d));
+    for (let i = 0; i < 400; i++) {
+      const date = cur.toISOString().slice(0, 10);
+      if (date > range[1]) break;
+      if (passesFilters(platform, date, row.__productType, row.__item, row.__subItem)) return true;
+      cur.setUTCDate(cur.getUTCDate() + 1);
+    }
+    return false;
+  }
+
   // 필터 버튼 목록. 버튼 위치가 클릭할 때마다 움직이지 않도록 버튼은 항상
   // 전부 보여주고(all), "나머지 기준들"을 모두 통과하는 데이터가 있는 값만
   // 누를 수 있게 한다(available - 나머지는 흐리게, 예: PA를 고르면 PA 데이터가
@@ -3062,7 +3079,7 @@
       const campaignIdCol = resolveField(fp, platform, "campaignId");
       if (!campaignIdCol) continue; // 쇼핑검색광고(카탈로그)는 캠페인ID가 없음
       const date = row.__date;
-      if (!date) continue;
+      if (!date || !passesFilters(platform, date, row.__productType, row.__item, row.__subItem)) continue;
       const month = String(Number(monthOf(date)));
       const campaignIdRaw = row[campaignIdCol];
       const campaignRaw = weeklyRawText(row, fp, platform, "campaign");
@@ -3096,7 +3113,7 @@
       const productIdCol = resolveField(fp, platform, "shoppingProductId");
       if (!productIdCol) continue;
       const date = row.__date;
-      if (!date) continue;
+      if (!date || !passesFilters(platform, date, row.__productType, row.__item, row.__subItem)) continue;
       const month = String(Number(monthOf(date)));
       const productIdRaw = row[productIdCol];
       const campaignRaw = weeklyRawText(row, fp, platform, "campaign");
@@ -3190,7 +3207,7 @@
       const campaignIdCol = resolveField(fp, platform, "campaignId");
       if (!campaignIdCol) continue; // GFA(애드부스트/카탈로그)만
       const date = row.__date;
-      if (!date) continue;
+      if (!date || !passesFilters(platform, date, row.__productType, row.__item, row.__subItem)) continue;
       const productType = row.__productType;
       const productIdCol = resolveField(fp, platform, "shoppingProductId");
       const isAdvoost = productType === "애드부스트" && productIdCol;
@@ -3283,7 +3300,7 @@
       const pcMobileCol = resolveField(fp, platform, "pcMobile");
       if (!hourlyCol || !pcMobileCol) continue; // 쇼핑검색 일별 리포트만
       const date = row.__date;
-      if (!date) continue;
+      if (!date || !passesFilters(platform, date, row.__productType, row.__item, row.__subItem)) continue;
       const campaignCol = resolveField(fp, platform, "campaign");
       const groupCol = resolveField(fp, platform, "group");
       const impressionsCol = resolveField(fp, platform, "impressions");
@@ -3342,7 +3359,7 @@
       const keywordCol = resolveField(fp, platform, "keyword");
       if (!keywordCol) continue;
       const date = parseDateFromFileName(row.__file, row.__filePath);
-      if (!date) continue;
+      if (!date || !passesFiltersForFile(platform, row)) continue;
       const groupCol = resolveField(fp, platform, "group");
       const impressionsCol = resolveField(fp, platform, "impressions");
       const clicksCol = resolveField(fp, platform, "clicks");
@@ -3406,7 +3423,7 @@
       const pcMobileCol = resolveField(fp, platform, "pcMobile");
       if (!hourlyCol || !pcMobileCol) continue;
       const date = row.__date;
-      if (!date) continue;
+      if (!date || !passesFilters(platform, date, row.__productType, row.__item, row.__subItem)) continue;
       const { item, model } = naverShoppingClass(row, fp);
       const pcMobile = row[pcMobileCol] ?? "-";
       const hourly = row[hourlyCol] ?? "-";
@@ -3456,7 +3473,7 @@
       const keywordCol = resolveField(fp, platform, "keyword");
       if (!keywordCol) continue;
       const date = parseDateFromFileName(row.__file, row.__filePath);
-      if (!date) continue;
+      if (!date || !passesFiltersForFile(platform, row)) continue;
       const week = fileWeekLabel(row.__file, row.__filePath);
       const { item, model } = naverShoppingClass(row, fp);
       const pcMobileCol = resolveField(fp, platform, "pcMobile");
