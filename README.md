@@ -30,6 +30,14 @@
    없이 그대로 끌어다 놓습니다.
 4. **Commit changes**로 저장합니다.
 
+올린 파일은 GitHub Actions가 데이터 기간을 보고 월별 폴더(예:
+`data/coupang/2026-12/`)로 자동으로 옮깁니다. 기간은 파일명의 날짜
+(`..._261207~261213`, `..._20261201_20261206`), csv 제목줄의 기간, 파일 안의
+날짜 컬럼 순으로 찾고, 여러 달에 걸치면 날짜가 가장 많은 달로 넣습니다.
+처음부터 월 폴더 안에 올려도 됩니다(이미 하위 폴더에 있는 파일은 옮기지
+않습니다). 같은 월 폴더에 같은 이름의 파일이 있으면 새로 올린 파일로
+바뀝니다. 날짜를 못 찾은 파일은 그대로 둡니다.
+
 몇 분 안에 GitHub Actions가 자동으로 `data/manifest.json`을 갱신하고
 (쿠팡 PA 키워드 리포트처럼 수십만 행짜리 파일은 키워드 단위만 미리 합친
 가벼운 버전과, 다운로드에 필요한 컬럼만 남긴 버전을 `data/cache/`에 같이
@@ -257,16 +265,17 @@
 ```
 index.html                 리포트 페이지 (GitHub Pages가 이 파일을 보여줌)
 assets/                    리포트 페이지의 스타일/스크립트
-data/coupang/*.csv|xlsx|xlsb   쿠팡 raw 데이터 (수동 업로드)
-data/naver/*.csv|xlsx|xlsb     네이버 raw 데이터 (수동 업로드)
+data/coupang/YYYY-MM/*.csv|xlsx|xlsb   쿠팡 raw 데이터 (수동 업로드 -> 월별 폴더로 자동 이동)
+data/naver/YYYY-MM/*.csv|xlsx|xlsb     네이버 raw 데이터 (수동 업로드 -> 월별 폴더로 자동 이동)
 data/manifest.json         어떤 파일이 있는지 자동 생성되는 목록 (직접 수정 X)
 data/cache/                쿠팡 키워드 리포트의 대시보드용/다운로드용 JSON (자동 생성, 직접 수정 X)
 INDEX/*.xlsb|xlsx          쿠팡 캠페인 품목 분류표 (수동 업로드)
 리포트양식/*.xlsb|xlsx     다운로드 버튼이 참고하는 양식 파일 (수동 업로드)
+scripts/organize_data_files.py     data/coupang, data/naver 바로 아래 파일을 월별 폴더로 옮기는 스크립트
 scripts/build_manifest.py  manifest.json을 만드는 스크립트
 scripts/build_dashboard_cache.py   data/cache/를 만드는 스크립트
 scripts/strip_office_metadata.py   엑셀 파일의 작성자/PC 경로 메타데이터를 지우는 스크립트
-.github/workflows/update-manifest.yml   파일 업로드 시 엑셀 메타데이터 제거 + 캐시+manifest.json 자동 갱신
+.github/workflows/update-manifest.yml   파일 업로드 시 월별 폴더 정리 + 엑셀 메타데이터 제거 + 캐시+manifest.json 자동 갱신
 ```
 
 ## 참고

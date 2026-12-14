@@ -418,7 +418,16 @@ CACHE_SUFFIX = {"dashboard": ".json", "full": ".full.json", "keywords": ".keywor
 
 
 def cache_path_for(src, kind="dashboard"):
-    return CACHE_DIR / (src.name + CACHE_SUFFIX[kind])
+    # 원본이 월 폴더(data/coupang/2026-11/...)에 있으면 캐시도 같은 하위 폴더에 둔다.
+    rel_dir = src.resolve().parent.relative_to(SRC_DIR.resolve())
+    return CACHE_DIR / rel_dir / (src.name + CACHE_SUFFIX[kind])
+
+
+def source_files():
+    """data/coupang 아래(월 폴더 포함) 엑셀 파일. 순서는 상대 경로 글자순 - 대시보드
+    manifest 순서와 같아야 파일 간 중복 날짜 처리 규칙이 일치한다."""
+    files = [p for p in SRC_DIR.rglob("*") if p.is_file() and p.suffix.lower() in (".xlsb", ".xlsx")]
+    return sorted(files, key=lambda p: p.relative_to(SRC_DIR).as_posix())
 
 
 def _write(dest, data):
@@ -429,9 +438,7 @@ def main():
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     wanted = set()
     seen_keys = set()
-    for src in sorted(SRC_DIR.glob("*")):
-        if src.suffix.lower() not in (".xlsb", ".xlsx"):
-            continue
+    for src in source_files():
         try:
             dashboard, full, keywords = build_caches(src, seen_keys)
         except Exception as e:  # DRM이 걸린 파일 등: 이 파일만 건너뛰고 나머지는 계속 만든다
@@ -441,14 +448,18 @@ def main():
             continue
         for data, kind in ((dashboard, "dashboard"), (full, "full"), (keywords, "keywords")):
             dest = cache_path_for(src, kind)
-            wanted.add(dest.name)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            wanted.add(dest.resolve())
             _write(dest, data)
             print(f"{dest.name}: {data['sourceRows']} rows -> {len(data['rows'])} rows ({dest.stat().st_size // 1024}KB)")
     # 원본이 지워진 캐시는 같이 지운다.
-    for old in CACHE_DIR.glob("*.json"):
-        if old.name not in wanted:
+    for old in CACHE_DIR.rglob("*.json"):
+        if old.resolve() not in wanted:
             old.unlink()
-            print(f"removed stale cache {old.name}")
+            print(f"removed stale cache {old.relative_to(CACHE_DIR).as_posix()}")
+    for d in sorted((p for p in CACHE_DIR.rglob("*") if p.is_dir()), key=lambda p: -len(p.parts)):
+        if not any(d.iterdir()):
+            d.rmdir()
 
 
 if __name__ == "__main__":
