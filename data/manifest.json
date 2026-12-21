@@ -98,6 +98,12 @@
     },
     {
       "platform": "coupang",
+      "name": "CE NCA RAW_20261214-20261220.xlsx",
+      "path": "data/coupang/2026-12/CE NCA RAW_20261214-20261220.xlsx",
+      "size": 37909
+    },
+    {
+      "platform": "coupang",
       "name": "CE PA RAW_20261201-20261206.xlsx",
       "path": "data/coupang/2026-12/CE PA RAW_20261201-20261206.xlsx",
       "size": 4924061,
@@ -116,6 +122,15 @@
     },
     {
       "platform": "coupang",
+      "name": "CE PA RAW_20261214-20261220.xlsx",
+      "path": "data/coupang/2026-12/CE PA RAW_20261214-20261220.xlsx",
+      "size": 5782168,
+      "cache": "data/cache/coupang/2026-12/CE PA RAW_20261214-20261220.xlsx.json",
+      "fullCache": "data/cache/coupang/2026-12/CE PA RAW_20261214-20261220.xlsx.full.json",
+      "keywordCache": "data/cache/coupang/2026-12/CE PA RAW_20261214-20261220.xlsx.keywords.json"
+    },
+    {
+      "platform": "coupang",
       "name": "MX NCA RAW_20261201-20261206.xlsx",
       "path": "data/coupang/2026-12/MX NCA RAW_20261201-20261206.xlsx",
       "size": 83094
@@ -125,6 +140,12 @@
       "name": "MX NCA RAW_20261207-20261213.xlsx",
       "path": "data/coupang/2026-12/MX NCA RAW_20261207-20261213.xlsx",
       "size": 89076
+    },
+    {
+      "platform": "coupang",
+      "name": "MX NCA RAW_20261214-20261220.xlsx",
+      "path": "data/coupang/2026-12/MX NCA RAW_20261214-20261220.xlsx",
+      "size": 89728
     },
     {
       "platform": "coupang",
@@ -146,6 +167,15 @@
     },
     {
       "platform": "coupang",
+      "name": "MX PA RAW_20261214-20261220.xlsx",
+      "path": "data/coupang/2026-12/MX PA RAW_20261214-20261220.xlsx",
+      "size": 2127190,
+      "cache": "data/cache/coupang/2026-12/MX PA RAW_20261214-20261220.xlsx.json",
+      "fullCache": "data/cache/coupang/2026-12/MX PA RAW_20261214-20261220.xlsx.full.json",
+      "keywordCache": "data/cache/coupang/2026-12/MX PA RAW_20261214-20261220.xlsx.keywords.json"
+    },
+    {
+      "platform": "coupang",
       "name": "하만 PA RAW_20261201-20261206.xlsx",
       "path": "data/coupang/2026-12/하만 PA RAW_20261201-20261206.xlsx",
       "size": 175602,
@@ -161,6 +191,15 @@
       "cache": "data/cache/coupang/2026-12/하만 PA RAW_20261207-20261213.xlsx.json",
       "fullCache": "data/cache/coupang/2026-12/하만 PA RAW_20261207-20261213.xlsx.full.json",
       "keywordCache": "data/cache/coupang/2026-12/하만 PA RAW_20261207-20261213.xlsx.keywords.json"
+    },
+    {
+      "platform": "coupang",
+      "name": "하만 PA RAW_20261214-20261220.xlsx",
+      "path": "data/coupang/2026-12/하만 PA RAW_20261214-20261220.xlsx",
+      "size": 220203,
+      "cache": "data/cache/coupang/2026-12/하만 PA RAW_20261214-20261220.xlsx.json",
+      "fullCache": "data/cache/coupang/2026-12/하만 PA RAW_20261214-20261220.xlsx.full.json",
+      "keywordCache": "data/cache/coupang/2026-12/하만 PA RAW_20261214-20261220.xlsx.keywords.json"
     },
     {
       "platform": "naver",
@@ -272,6 +311,12 @@
     },
     {
       "platform": "naver",
+      "name": "[PMG-T2] 온라인 IMC_상품 성과 보고서_20261214-20261220.csv",
+      "path": "data/naver/2026-12/[PMG-T2] 온라인 IMC_상품 성과 보고서_20261214-20261220.csv",
+      "size": 18562
+    },
+    {
+      "platform": "naver",
       "name": "[PMG-T2] 온라인 IMC_성과 보고서_20261201-20261206.csv",
       "path": "data/naver/2026-12/[PMG-T2] 온라인 IMC_성과 보고서_20261201-20261206.csv",
       "size": 5747
@@ -281,6 +326,12 @@
       "name": "[PMG-T2] 온라인 IMC_성과 보고서_20261207-20261213.csv",
       "path": "data/naver/2026-12/[PMG-T2] 온라인 IMC_성과 보고서_20261207-20261213.csv",
       "size": 9124
+    },
+    {
+      "platform": "naver",
+      "name": "[PMG-T2] 온라인 IMC_성과 보고서_20261214-20261220.csv",
+      "path": "data/naver/2026-12/[PMG-T2] 온라인 IMC_성과 보고서_20261214-20261220.csv",
+      "size": 6051
     },
     {
       "platform": "naver",
@@ -296,6 +347,12 @@
     },
     {
       "platform": "naver",
+      "name": "samsungdigit_상품 성과 보고서_20261214-20261220.csv",
+      "path": "data/naver/2026-12/samsungdigit_상품 성과 보고서_20261214-20261220.csv",
+      "size": 16705
+    },
+    {
+      "platform": "naver",
       "name": "samsungdigit_성과 보고서_20261201-20261206.csv",
       "path": "data/naver/2026-12/samsungdigit_성과 보고서_20261201-20261206.csv",
       "size": 4197
@@ -308,15 +365,33 @@
     },
     {
       "platform": "naver",
+      "name": "samsungdigit_성과 보고서_20261214-20261220.csv",
+      "path": "data/naver/2026-12/samsungdigit_성과 보고서_20261214-20261220.csv",
+      "size": 1794
+    },
+    {
+      "platform": "naver",
       "name": "samsungdigit_쇼검 검색어 보고서_20261207-20261213.csv",
       "path": "data/naver/2026-12/samsungdigit_쇼검 검색어 보고서_20261207-20261213.csv",
       "size": 917102
     },
     {
       "platform": "naver",
+      "name": "samsungdigit_쇼검 검색어 보고서_20261214-20261220.csv",
+      "path": "data/naver/2026-12/samsungdigit_쇼검 검색어 보고서_20261214-20261220.csv",
+      "size": 859277
+    },
+    {
+      "platform": "naver",
       "name": "samsungdigit_쇼검 보고서_20261207-20261213.csv",
       "path": "data/naver/2026-12/samsungdigit_쇼검 보고서_20261207-20261213.csv",
       "size": 55867
+    },
+    {
+      "platform": "naver",
+      "name": "samsungdigit_쇼검 보고서_20261214-20261220.csv",
+      "path": "data/naver/2026-12/samsungdigit_쇼검 보고서_20261214-20261220.csv",
+      "size": 55848
     },
     {
       "platform": "naver",
@@ -332,6 +407,12 @@
     },
     {
       "platform": "naver",
+      "name": "삼성전자MKT_상품 성과 보고서_20261214-20261220.csv",
+      "path": "data/naver/2026-12/삼성전자MKT_상품 성과 보고서_20261214-20261220.csv",
+      "size": 35532
+    },
+    {
+      "platform": "naver",
       "name": "삼성전자MKT_성과 보고서_20261201-20261206.csv",
       "path": "data/naver/2026-12/삼성전자MKT_성과 보고서_20261201-20261206.csv",
       "size": 7812
@@ -341,6 +422,12 @@
       "name": "삼성전자MKT_성과 보고서_20261207-20261213.csv",
       "path": "data/naver/2026-12/삼성전자MKT_성과 보고서_20261207-20261213.csv",
       "size": 9134
+    },
+    {
+      "platform": "naver",
+      "name": "삼성전자MKT_성과 보고서_20261214-20261220.csv",
+      "path": "data/naver/2026-12/삼성전자MKT_성과 보고서_20261214-20261220.csv",
+      "size": 4914
     }
   ],
   "skippedFiles": [],
